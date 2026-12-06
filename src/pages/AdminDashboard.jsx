@@ -1,0 +1,17 @@
+import { useEffect, useState } from 'react'
+import { ArrowRight, BarChart3, BookOpen, CheckCircle2, Clock3, Users } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import StatCard from '../components/StatCard'
+import { dashboardApi } from '../services/api'
+import { getApiError } from '../hooks/useToast'
+
+export default function AdminDashboard() {
+  const [data, setData] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  useEffect(() => { dashboardApi.admin().then(({ data: payload }) => setData(payload)).catch((err) => setError(getApiError(err))).finally(() => setLoading(false)) }, [])
+  if (loading) return <div className="page-loader"><span className="spinner" /> Loading system overview…</div>
+  if (error) return <div className="error-panel"><h2>Admin overview unavailable</h2><p>{error}</p></div>
+  const summary = data?.summary || {}
+  return <div className="page-stack admin-page"><section className="page-heading-row"><div><span className="eyebrow eyebrow-accent"><BarChart3 size={15} />System overview</span><h2>Keep the learning ecosystem healthy.</h2><p>Monitor people, courses, approvals, and the signals that matter.</p></div><Link to="/admin/announcements" className="button button-primary"><BookOpen size={16} />Share an announcement</Link></section><section className="stats-grid"><StatCard label="Total users" value={summary.total_users || 0} helper="Active community" icon="users" tone="violet" /><StatCard label="Students" value={summary.students || 0} helper="Learning accounts" icon="completed" tone="mint" /><StatCard label="Teachers" value={summary.teachers || 0} helper="Teaching accounts" icon="users" tone="blue" /><StatCard label="Enrollments" value={summary.enrollments || 0} helper="Course connections" icon="courses" tone="amber" /></section><section className="admin-overview-grid"><div className="panel admin-status-panel"><div className="panel-head"><div><span className="eyebrow">Catalog health</span><h3>Course approvals</h3></div><Link to="/courses" className="text-link">Open catalog <ArrowRight size={15} /></Link></div><div className="admin-stat-list"><div><span className="admin-stat-icon mint"><CheckCircle2 size={17} /></span><span><strong>{summary.published_courses || 0}</strong><small>Published courses</small></span><b className="positive">Live</b></div><div><span className="admin-stat-icon amber"><Clock3 size={17} /></span><span><strong>{summary.pending_courses || 0}</strong><small>Awaiting review</small></span><Link to="/courses" className="text-link">Review</Link></div><div><span className="admin-stat-icon blue"><Users size={17} /></span><span><strong>{summary.enrollments || 0}</strong><small>Total enrollments</small></span><Link to="/admin/enrollments" className="text-link">View</Link></div></div></div><div className="panel recent-users-panel"><div className="panel-head"><div><span className="eyebrow">Community pulse</span><h3>Recent users</h3></div><Link to="/admin/users" className="text-link">Manage <ArrowRight size={15} /></Link></div><div className="recent-user-list">{(data?.recent_users || []).map((item) => <div className="recent-user-row" key={item.id}><span className="avatar avatar-sm">{item.name?.split(' ').map((x) => x[0]).join('').slice(0, 2).toUpperCase()}</span><span><strong>{item.name}</strong><small>{item.email}</small></span><span className={`role-badge role-${item.role}`}>{item.role}</span></div>)}</div></div></section></div>
+}
